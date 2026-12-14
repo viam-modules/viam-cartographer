@@ -54,7 +54,7 @@ jobs:
       with:
         ref: ${{ github.event.pull_request.head.sha }}
         submodules: recursive
-        # safe: gated by the 'safe to test' label (pr-labeler.yml)
+        # safe: only reached from pullrequest-trusted.yml, gated by the 'appimage' label
         allow-unsafe-pr-checkout: true
 
     - name: apt update
