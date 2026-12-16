@@ -1,0 +1,13 @@
+name: Pull Request
+
+concurrency:
+  group: pullrequest-ci-${{ github.head_ref }}
+  cancel-in-progress: true
+
+on:
+  pull_request:
+    branches: [ 'main' ]
+
+jobs:
+  test:
+    uses: ./.github/workflows/test.yml
