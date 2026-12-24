@@ -6,21 +6,28 @@ concurrency:
   cancel-in-progress: true
 
 on:
+  # The AppImage jobs need the GCP secrets, which GitHub withholds from a fork's
+  # pull_request run, so this path stays on pull_request_target. Adding the
+  # 'appimage' label is the trust decision: it builds the pull request's own code
+  # with those secrets. Ordinary CI needs no secrets and runs on pull_request
+  # (see pullrequest.yml).
   pull_request_target:
-    # gated by the 'safe to test' label (see pr-labeler.yml)
     types: [ labeled ]
     branches: [ 'main' ]
 
 jobs:
+  # Re-run under pull_request_target so the appimage build only starts from a green tree.
   test:
-    if: github.event.label.name == 'safe to test' && contains(github.event.pull_request.labels.*.name, 'safe to test')
+    if: |
+      contains(github.event.pull_request.labels.*.name, 'appimage') &&
+      !contains(github.event.pull_request.labels.*.name, 'appimage-ignore-tests')
     uses: ./.github/workflows/test.yml
 
   # This lets people add an "appimage" tag to have appimages built for the PR
   appimage:
     needs: [test]
     if: |
-      always() && !cancelled() && contains(github.event.pull_request.labels.*.name, 'safe to test') &&
+      always() && !cancelled() &&
       !contains(github.event.pull_request.labels.*.name, 'appimage-ignore-tests') &&
       contains(github.event.pull_request.labels.*.name, 'appimage') && needs.test.result == 'success'
     uses: ./.github/workflows/appimage.yml
@@ -32,7 +39,7 @@ jobs:
 
   appimage-ignore-tests:
     if: |
-       always() && !cancelled() && contains(github.event.pull_request.labels.*.name, 'safe to test') &&
+       always() && !cancelled() &&
        contains(github.event.pull_request.labels.*.name, 'appimage-ignore-tests')
     uses: ./.github/workflows/appimage.yml
     with:
